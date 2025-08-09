@@ -45,6 +45,7 @@
 #include <fstream>
 #include <memory>
 #include <mutex>
+#include <atomic>
 
 #include <Eigen/Eigen>
 #include <boost/date_time/posix_time/posix_time.hpp>
@@ -130,6 +131,8 @@ protected:
   /// Publish loop-closure information of current pose and active track information
   void publish_loopclosure_information();
   void publish_intrin_and_extrin_params();
+  void publish_loop_pose(const std_msgs::Header& header, const Eigen::Vector3d &pos, 
+        const Eigen::Vector4d& quat);
 
   /// Global node handler
   std::shared_ptr<ros::NodeHandle> _nh;
@@ -199,6 +202,7 @@ protected:
   // Files and if we should save total state
   bool save_total_state = false;
   std::ofstream of_state_est, of_state_std, of_state_gt;
+  std::atomic<double> img_timestamp;
 };
 
 } // namespace ov_msckf

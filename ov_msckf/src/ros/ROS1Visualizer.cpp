@@ -230,7 +230,12 @@ void ROS1Visualizer::visualize()
   // Return if we have not inited
   if (!_app->initialized())
   {
-
+    Eigen::Vector3d init_pose = Eigen::Vector3d::Zero();
+    Eigen::Vector4d init_quat(0.0,0.0,0.0,1.0);
+    std_msgs::Header header;
+    const double state_time = img_timestamp.load();
+    header.stamp = ros::Time(state_time);
+    publish_loop_pose(header, init_pose,init_quat);
     return;
   }
 
@@ -525,6 +530,7 @@ void ROS1Visualizer::callback_inertial(const sensor_msgs::Imu::ConstPtr &msg)
         auto rT0_1 = boost::posix_time::microsec_clock::local_time();
         double update_dt = 100.0 * (timestamp_imu_inC - camera_queue.at(0).timestamp);
         _app->feed_measurement_camera(camera_queue.at(0));
+        img_timestamp.store(camera_queue.at(0).timestamp);
         visualize();
         camera_queue.pop_front();
         auto rT0_2 = boost::posix_time::microsec_clock::local_time();
@@ -940,26 +946,15 @@ void ROS1Visualizer::publish_loopclosure_information()
     return;
 
   // Default header
+  const double state_time = _app->get_state()->_timestamp;
   std_msgs::Header header;
-  header.stamp = ros::Time(active_tracks_time1);
+  header.stamp = ros::Time(state_time);
 
   //======================================================
   // Check if we have subscribers for the pose odometry, camera intrinsics, or extrinsics
   if (pub_loop_pose.getNumSubscribers() != 0)
   {
-
-    // PUBLISH HISTORICAL POSE ESTIMATE
-    nav_msgs::Odometry odometry_pose;
-    odometry_pose.header = header;
-    odometry_pose.header.frame_id = "global";
-    odometry_pose.pose.pose.position.x = pos(0);
-    odometry_pose.pose.pose.position.y = pos(1);
-    odometry_pose.pose.pose.position.z = pos(2);
-    odometry_pose.pose.pose.orientation.x = quat(0);
-    odometry_pose.pose.pose.orientation.y = quat(1);
-    odometry_pose.pose.pose.orientation.z = quat(2);
-    odometry_pose.pose.pose.orientation.w = quat(3);
-    pub_loop_pose.publish(odometry_pose);
+    publish_loop_pose(header,pos,quat);
   }
 
   //======================================================
@@ -1099,4 +1094,19 @@ void ROS1Visualizer::publish_intrin_and_extrin_params()
   cameraparams.D = {cparams(4), cparams(5), cparams(6), cparams(7)};
   cameraparams.K = {cparams(0), 0, cparams(2), 0, cparams(1), cparams(3), 0, 0, 1};
   pub_loop_intrinsics.publish(cameraparams);
+}
+
+void ROS1Visualizer::publish_loop_pose(const std_msgs::Header &header,const Eigen::Vector3d &pos, const Eigen::Vector4d& quat){
+    // PUBLISH HISTORICAL POSE ESTIMATE
+    nav_msgs::Odometry odometry_pose;
+    odometry_pose.header = header;
+    odometry_pose.header.frame_id = "global";
+    odometry_pose.pose.pose.position.x = pos(0);
+    odometry_pose.pose.pose.position.y = pos(1);
+    odometry_pose.pose.pose.position.z = pos(2);
+    odometry_pose.pose.pose.orientation.x = quat(0);
+    odometry_pose.pose.pose.orientation.y = quat(1);
+    odometry_pose.pose.pose.orientation.z = quat(2);
+    odometry_pose.pose.pose.orientation.w = quat(3);
+    pub_loop_pose.publish(odometry_pose);
 }

@@ -1,3 +1,11 @@
+# Modification point
+
+
+This is an improved version of the original OpenVINS, mainly used in conjunction with ov_secondary_reloc.and the non-initialized successful state will also send the camera's internal parameters and initial pose information
+
+仅供学习交流使用
+
+
 # OpenVINS
 
 [![ROS 1 Workflow](https://github.com/rpng/open_vins/actions/workflows/build_ros1.yml/badge.svg)](https://github.com/rpng/open_vins/actions/workflows/build_ros1.yml)
